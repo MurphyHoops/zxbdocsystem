@@ -1,0 +1,794 @@
+{% extends 'base.html' %}
+{% load static i18n %} {# Load static files and internationalization tags #}
+{% load document_tags %} {# Load your custom template tags if needed #}
+
+{% block title %}企业用户中心 - {{ enterprise.name|default:"Dashboard" }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+
+    {# Welcome Header #}
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">欢迎, {{ request.user.username }} ({{ enterprise.name }})</h1>
+        {# Optional: Add a refresh button or other top-level actions #}
+        <a href="{% url 'enterprises:dashboard' %}" class="d-none d-sm-inline-block btn btn-sm btn-primary shadow-sm">
+            <i class="fas fa-sync-alt fa-sm text-white-50"></i> 刷新页面
+        </a>
+    </div>
+
+    {# Status Summary Row #}
+    <div class="row mb-4">
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-left-danger shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                                待处理文档 (超期)</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ overdue_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-exclamation-triangle fa-2x text-danger"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                待处理文档 (即将到期)</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ upcoming_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clock fa-2x text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                待处理文档 (待首次打印)</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ pending_required_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-hourglass-start fa-2x text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="row">
+        {# Left Column: Categories, Todo List #}
+        <div class="col-lg-4 mb-4">
+            {# Categories Section #}
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-folder me-1"></i> 文档分类</h6>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="#" class="list-group-item list-group-item-action category-filter-item active" data-category-id="all">
+                        <i class="fas fa-folder-open fa-fw me-2"></i> 全部文档
+                    </a>
+                    {% for category in accessible_categories %}
+                        <a href="#" class="list-group-item list-group-item-action category-filter-item" data-category-id="{{ category.id }}">
+                            <i class="fas fa-folder fa-fw me-2"></i> {{ category.name }}
+                        </a>
+                    {% empty %}
+                        <div class="list-group-item text-center text-muted">
+                            无可用分类
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {# Todo List Section #}
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-tasks me-1"></i> 待办事项 ({{ todos|length }})</h6>
+                </div>
+                <div class="list-group list-group-flush" style="max-height: 400px; overflow-y: auto;">
+                    {% for item in todos %}
+                        <a href="#" onclick="event.preventDefault(); document.querySelector('#doc-item-{{item.template.id}}').scrollIntoView({ behavior: 'smooth', block: 'center' });" class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1 small">{{ item.template.name }}</h6>
+                                {% if item.status == 'overdue' %}
+                                    <small class="text-danger">超期</small>
+                                {% elif item.status == 'upcoming' %}
+                                    <small class="text-warning">即将到期</small>
+                                {% elif item.status == 'pending' %}
+                                     <small class="text-primary">待打印</small>
+                                {% endif %}
+                            </div>
+                            <p class="mb-1 small text-muted">
+                                {% if item.next_print_due %}
+                                    截止日期: {{ item.next_print_due|date:"Y-m-d" }}
+                                {% else %}
+                                     请尽快处理
+                                {% endif %}
+                            </p>
+                        </a>
+                    {% empty %}
+                        <div class="list-group-item text-center text-muted p-3">
+                            <i class="fas fa-check-circle text-success fa-2x mb-2"></i><br>
+                            太棒了! 暂时没有待办事项。
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-building me-1"></i> 企业信息</h6>
+                     <a href="{% url 'enterprises:enterprise_detail' %}" class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-edit"></i> 编辑
+                     </a>
+                </div>
+                <div class="card-body">
+                    <p><strong>企业名称:</strong> {{ enterprise.name }}</p>
+                    <p><strong>地址:</strong> {{ enterprise.address|default:"-" }}</p>
+                    <p><strong>联系人:</strong> {{ enterprise.contact|default:"-" }}</p>
+                    <p><strong>电话:</strong> {{ enterprise.phone|default:"-" }}</p>
+                    <p><strong>法人代表:</strong> {{ enterprise.legal_representative|default:"-" }}</p>
+                    {# Add other relevant fields as needed #}
+                    <hr>
+                    <p class="small text-muted">会员状态: {% if enterprise.is_member %}有效{% else %}无效{% endif %}</p>
+                    {% if enterprise.member_since %}
+                        <p class="small text-muted">会员开始日期: {{ enterprise.member_since|date:"Y-m-d" }}</p>
+                    {% endif %}
+                    {% if enterprise.member_until %}
+                        <p class="small text-muted">会员截止日期: {{ enterprise.member_until|date:"Y-m-d" }}</p>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+
+        {# Right Column: Document List #}
+        <div class="col-lg-8 mb-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-file-alt me-1"></i> 我的文档列表</h6>
+                </div>
+                <div class="list-group list-group-flush" id="documentListContainer">
+                    {# Loop through the annotated document list passed from the view #}
+                    {% for item in enterprise_documents_annotated %}
+                        <div class="list-group-item document-item" id="doc-item-{{item.template.id}}" data-category-id="{{ item.template.categories.first.id|default:'' }}"> {# Add category ID for filtering JS #}
+                            <div class="d-flex w-100 justify-content-between">
+                                {# Left Side: Title and Metadata #}
+                                <div class="flex-grow-1 me-3">
+                                    <h6 class="mb-1 doc-title">{{ item.template.name }}</h6>
+                                    <div class="doc-meta text-muted small mb-1">
+                                        {# Category #}
+                                        <span class="me-2" title="分类">
+                                            <i class="fas fa-folder fa-fw"></i>
+                                            {{ item.template.categories.first.name|default:"未分类" }}
+                                        </span>
+                                        {# Status Indicator #}
+                                        <span class="me-2" title="状态">
+                                            {% if item.status == 'overdue' %}
+                                                <i class="fas fa-exclamation-circle fa-fw text-danger"></i>
+                                                <span class="text-danger">超期</span>
+                                            {% elif item.status == 'upcoming' %}
+                                                <i class="fas fa-clock fa-fw text-warning"></i>
+                                                <span class="text-warning">即将到期</span>
+                                            {% elif item.status == 'completed' %}
+                                                <i class="fas fa-check-circle fa-fw text-success"></i>
+                                                <span class="text-success">已完成</span>
+                                            {% else %} {# Pending #}
+                                                <i class="fas fa-hourglass-half fa-fw text-primary"></i>
+                                                <span class="text-primary">待处理</span>
+                                            {% endif %}
+                                        </span>
+                                        {# Due Date / Last Print Date #}
+                                        <span class="me-2" title="相关日期">
+                                            {% if item.status == 'overdue' or item.status == 'upcoming' %}
+                                                 <i class="fas fa-calendar-times fa-fw"></i>
+                                                 截止: {{ item.next_print_due|date:"Y-m-d"|default:"N/A" }}
+                                            {% elif item.last_print_date %}
+                                                 <i class="fas fa-calendar-check fa-fw"></i>
+                                                 上次打印: {{ item.last_print_date|date:"Y-m-d H:i" }}
+                                            {% endif %}
+                                        </span>
+                                        {# Print Count #}
+                                         <span class="me-2" title="打印次数">
+                                            <i class="fas fa-print fa-fw"></i>
+                                            {{ item.print_count }} 次
+                                         </span>
+                                         {# Frequency Info (from template) #}
+                                         <span title="打印频次要求">
+                                             <i class="fas fa-redo fa-fw"></i>
+                                             频次: {{ item.template.get_frequency_type_display }}
+                                             {% if item.template.frequency_type != 'once' and item.template.frequency_count > 0 %}
+                                                 ({{ item.template.frequency_count }}次/周期)
+                                             {% endif %}
+                                         </span>
+
+                                    </div>
+                                    {# Optional: Display description or instructions #}
+                                    {% if item.template.description %}
+                                        <p class="mb-1 small text-secondary">{{ item.template.description|truncatewords:20 }}</p>
+                                    {% endif %}
+                                    {% if item.template.post_print_instructions %}
+                                        <p class="mb-0 small text-info"><i class="fas fa-info-circle me-1"></i>打印后说明: {{ item.template.post_print_instructions|truncatewords:25 }}</p>
+                                    {% endif %}
+
+                                    {# Add Placeholder Section #}
+                                    {% if item.template.processed_placeholders %}
+                                        <div class="placeholder-section mt-2">
+                                            <button class="btn btn-sm btn-outline-secondary" type="button" 
+                                                    data-bs-toggle="collapse" 
+                                                    data-bs-target="#placeholders-{{item.template.id}}" 
+                                                    aria-expanded="false">
+                                                <i class="fas fa-caret-down"></i> 显示占位符数据
+                                            </button>
+                                            <div class="collapse mt-2" id="placeholders-{{item.template.id}}">
+                                                <div class="card card-body p-3">
+                                                    {% for ph in item.template.processed_placeholders %}
+                                                        <div class="row mb-2 align-items-center" data-type="{{ ph.mapping.type|default:'text' }}">
+                                                            <div class="col-4">
+                                                                <label class="form-label mb-0">{{ ph.key }}</label>
+                                                            </div>
+                                                            <div class="col-8">
+                                                                {% if 'data_type' not in ph.mapping %}
+                                                                    {# 企业基本信息字段，只读显示 #}
+                                                                    <input type="text" class="form-control form-control-sm" 
+                                                                           value="{{ ph.mapping.value }}" 
+                                                                           readonly>
+                                                                    <small class="text-muted">企业基本信息（只读）- 类型: {{ ph.mapping.type|default:'text' }}</small>
+                                                                {% else %}
+                                                                    {# 自定义占位符，根据类型显示不同的输入控件 #}
+                                                                    <form class="placeholder-form d-flex" 
+                                                                          data-placeholder="{{ ph.key }}"
+                                                                          data-type="{{ ph.mapping.type }}">
+                                                                        {% csrf_token %}
+                                                                        <div class="d-flex flex-column flex-grow-1">
+                                                                            <div class="input-group">
+                                                                                <select class="form-select form-select-sm w-auto" 
+                                                                                        name="type" 
+                                                                                        onchange="handleTypeChange(this)">
+                                                                                    <option value="text" {% if ph.mapping.type == 'text' %}selected{% endif %}>文本</option>
+                                                                                    <option value="date" {% if ph.mapping.type == 'date' %}selected{% endif %}>日期</option>
+                                                                                    <option value="number" {% if ph.mapping.type == 'number' %}selected{% endif %}>数字</option>
+                                                                                    <option value="image" {% if ph.mapping.type == 'image' %}selected{% endif %}>图片</option>
+                                                                                </select>
+                                                                                <div class="flex-grow-1 input-container">
+                                                                                    {% if ph.mapping.type == 'date' %}
+                                                                                        <input type="date" 
+                                                                                               class="form-control form-control-sm" 
+                                                                                               name="value" 
+                                                                                               value="{{ ph.mapping.value }}">
+                                                                                    {% elif ph.mapping.type == 'number' %}
+                                                                                        <input type="number" 
+                                                                                               class="form-control form-control-sm" 
+                                                                                               name="value" 
+                                                                                               value="{{ ph.mapping.value }}">
+                                                                                    {% elif ph.mapping.type == 'image' %}
+                                                                                        <div class="d-flex align-items-center w-100">
+                                                                                            {% if ph.mapping.value %}
+                                                                                                <img src="{{ ph.mapping.value }}" 
+                                                                                                     class="img-thumbnail me-2" 
+                                                                                                     style="max-height: 50px;">
+                                                                                            {% endif %}
+                                                                                            <input type="file" 
+                                                                                                   class="form-control form-control-sm" 
+                                                                                                   name="value" 
+                                                                                                   accept="image/*">
+                                                                                        </div>
+                                                                                    {% else %}
+                                                                                        <input type="text" 
+                                                                                               class="form-control form-control-sm" 
+                                                                                               name="value" 
+                                                                                               value="{{ ph.mapping.value }}">
+                                                                                    {% endif %}
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                        <button type="submit" class="btn btn-sm btn-primary ms-2">
+                                                                            保存
+                                                                        </button>
+                                                                    </form>
+                                                                {% endif %}
+                                                            </div>
+                                                        </div>
+                                                    {% endfor %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                {# Right Side: Action Buttons #}
+                                <div class="flex-shrink-0 align-self-center">
+                                    <button class="btn btn-sm btn-outline-primary me-1"
+                                            title="填写/更新文档信息"
+                                            onclick="openFillModal('{{ item.template.id }}')">
+                                        <i class="fas fa-pencil-alt fa-fw"></i>
+                                    </button>
+                                    {# Link to the print view #}
+                                    <button class="btn btn-sm btn-outline-primary" onclick="previewPrint('{{ item.template.id }}')">
+                                        <i class="fas fa-print"></i> 打印
+                                    </button>
+                                    <button class="btn btn-sm btn-success"
+                                            title="确认已打印"
+                                            onclick="confirmPrint('{{ item.template.id }}')">
+                                        <i class="fas fa-check fa-fw"></i>
+                                    </button>
+                                </div>
+                            </div> {# End d-flex #}
+                        </div> {# End list-group-item #}
+                    {% empty %}
+                        <div class="list-group-item text-center text-muted p-4">
+                            {% comment %} Check if a category filter is active {% endcomment %}
+                            {% comment %} {% if selected_category %}
+                                此分类下没有需要您处理的文档。
+                            {% else %} {% endcomment %}
+                                您暂时没有需要处理的文档，或所选分类下无文档。
+                            {% comment %} {% endif %} {% endcomment %}
+                        </div>
+                    {% endfor %}
+                </div> {# End list-group #}
+                 {# Optional: Add Pagination if the list becomes long #}
+                 {# <div class="card-footer"> ... Pagination Controls ... </div> #}
+            </div> {# End card #}
+        </div> {# End Right Column #}
+
+    </div> {# End Row #}
+
+</div> {# End container-fluid #}
+
+
+{# --- Modal Placeholder for Filling Placeholder Info --- #}
+<div class="modal fade" id="fillPlaceholderModal" tabindex="-1" aria-labelledby="fillPlaceholderModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable"> {# Added scrollable #}
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="fillPlaceholderModalLabel">填写文档信息</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="fillPlaceholderModalBody">
+                {# Form content will be loaded here via JavaScript #}
+                <div class="text-center">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                <button type="button" class="btn btn-primary" onclick="savePlaceholderData()">保存信息</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+    let currentTemplateId = null;
+
+    function openFillModal(templateId) {
+        currentTemplateId = templateId;
+        const modalBody = document.getElementById('fillPlaceholderModalBody');
+        const modalTitle = document.getElementById('fillPlaceholderModalLabel');
+        modalBody.innerHTML = '<div class="text-center p-5"><div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div><p class="mt-2">正在加载表单...</p></div>';
+
+        // 获取填写表单
+        fetch(`/enterprise_documents/templates/${templateId}/fill/`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.text();
+            })
+            .then(html => {
+                modalBody.innerHTML = html;
+                const modalElement = document.getElementById('fillPlaceholderModal');
+                if (modalElement) {
+                    const modal = new bootstrap.Modal(modalElement);
+                    modal.show();
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching fill form:', error);
+                modalBody.innerHTML = `<div class="alert alert-danger mx-3">加载表单失败: ${error.message}. 请稍后重试。</div>`;
+                const modalElement = document.getElementById('fillPlaceholderModal');
+                if (modalElement) {
+                    const modal = new bootstrap.Modal(modalElement);
+                    modal.show();
+                }
+            });
+    }
+
+    function savePlaceholderData() {
+        const form = document.getElementById('placeholderFillForm');
+        if (!form) {
+            console.error("Placeholder form not found in modal.");
+            showToast("错误: 未找到表单。请关闭重试。", "error");
+            return;
+        }
+
+        const processedFormData = new FormData();
+
+        for (const element of form.elements) {
+            if (!element.name) continue;
+
+            if (element.type === 'file') {
+                if (element.files && element.files.length > 0) {
+                    processedFormData.append(element.name, element.files[0]);
+                }
+            } else if (element.tagName.toLowerCase() === 'input' && element.type === 'date') {
+                if (element.value) {
+                    try {
+                        const dateValue = element.value; // Expected: YYYY-MM-DD
+                        const parts = dateValue.split('-');
+                        if (parts.length === 3) {
+                            processedFormData.append(element.name, `${parts[0]}年${parts[1]}月${parts[2]}日`);
+                        } else {
+                            processedFormData.append(element.name, element.value);
+                        }
+                    } catch (e) {
+                        console.warn(`Could not reformat date for ${element.name}: ${element.value}`, e);
+                        processedFormData.append(element.name, element.value);
+                    }
+                } else {
+                    processedFormData.append(element.name, '');
+                }
+            } else if (element.type === 'checkbox') {
+                if (element.checked) {
+                    processedFormData.append(element.name, element.value);
+                }
+            } else if (element.type === 'radio') {
+                if (element.checked) {
+                    processedFormData.append(element.name, element.value);
+                }
+            } else {
+                processedFormData.append(element.name, element.value);
+            }
+        }
+
+        const saveUrl = form.action;
+        const csrfTokenFromForm = form.querySelector('[name=csrfmiddlewaretoken]');
+        const csrfToken = csrfTokenFromForm ? csrfTokenFromForm.value : '';
+        if (!csrfToken) {
+            console.warn('CSRF token not found in form. Submission might fail.');
+        }
+        
+        const saveButton = document.querySelector('#fillPlaceholderModal .modal-footer .btn-primary');
+        const originalButtonText = saveButton.innerHTML;
+        saveButton.disabled = true;
+        saveButton.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 保存中...`;
+
+        fetch(saveUrl, {
+            method: 'POST',
+            body: processedFormData,
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'Accept': 'application/json'
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.json().then(errData => {
+                    throw new Error(errData.message || `服务器错误: ${response.status}`);
+                }).catch(() => {
+                    throw new Error(`服务器请求失败: ${response.status}`);
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.status === 'success') {
+                const modalElement = document.getElementById('fillPlaceholderModal');
+                const modal = bootstrap.Modal.getInstance(modalElement);
+                if (modal) modal.hide();
+                showToast(data.message || '信息已成功保存！', 'success');
+                if (data.preview_url) window.open(data.preview_url, '_blank');
+            } else {
+                 showToast(`保存失败: ${data.message || '未知错误'}`, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error saving placeholder data:', error);
+            showToast(`保存时发生错误: ${error.message || '请联系管理员。'}`, 'error');
+        })
+        .finally(() => {
+            saveButton.disabled = false;
+            saveButton.innerHTML = originalButtonText;
+        });
+    }
+
+    function showToast(message, type = 'info') {
+        let bgColorClass;
+        if (type === 'error') {
+            bgColorClass = 'danger';
+        } else if (type === 'success') {
+            bgColorClass = 'success';
+        } else {
+            bgColorClass = 'primary';
+        }
+
+        const toastPlacementId = 'toastPlacement';
+        let toastContainer = document.getElementById(toastPlacementId);
+        if (!toastContainer) {
+            toastContainer = document.createElement('div');
+            toastContainer.id = toastPlacementId;
+            Object.assign(toastContainer.style, {
+                position: 'fixed',
+                top: '20px',
+                right: '20px',
+                zIndex: '1090'
+            });
+            document.body.appendChild(toastContainer);
+        }
+
+        const toastId = 'toast-' + Date.now();
+        const toastHTML = `
+            <div id="${toastId}" class="toast align-items-center text-white bg-${bgColorClass} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+                <div class="d-flex">
+                    <div class="toast-body">
+                        ${message}
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>
+            </div>
+        `;
+        
+        toastContainer.insertAdjacentHTML('beforeend', toastHTML);
+        const toastElement = document.getElementById(toastId);
+        const toast = new bootstrap.Toast(toastElement, { delay: 5000 });
+        toast.show();
+        toastElement.addEventListener('hidden.bs.toast', () => {
+            toastElement.remove();
+        });
+    }
+
+    // --- Client-side filtering based on category ---
+    document.addEventListener('DOMContentLoaded', function() {
+        const categoryLinks = document.querySelectorAll('.category-filter-item');
+        const documentItems = document.querySelectorAll('.document-item');
+
+        categoryLinks.forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                
+                // Remove active class from all links
+                categoryLinks.forEach(l => l.classList.remove('active'));
+                // Add active class to clicked link
+                this.classList.add('active');
+
+                const categoryId = this.getAttribute('data-category-id');
+                
+                // Show/hide documents based on category
+                documentItems.forEach(item => {
+                    if (categoryId === 'all' || item.getAttribute('data-category-id') === categoryId) {
+                        item.style.display = '';
+                    } else {
+                        item.style.display = 'none';
+                    }
+                });
+            });
+        });
+    });
+
+    function handleTypeChange(select) {
+        const form = select.closest('form');
+        const inputContainer = form.querySelector('.input-container');
+        const type = select.value;
+        let inputHtml = '';
+
+        switch (type) {
+            case 'date':
+                inputHtml = `<input type="date" class="form-control form-control-sm" name="value">`;
+                break;
+            case 'number':
+                inputHtml = `<input type="number" class="form-control form-control-sm" name="value">`;
+                break;
+            case 'image':
+                inputHtml = `
+                    <div class="d-flex align-items-center w-100">
+                        <input type="file" class="form-control form-control-sm" name="value" accept="image/*">
+                    </div>`;
+                break;
+            default:
+                inputHtml = `<input type="text" class="form-control form-control-sm" name="value">`;
+        }
+
+        inputContainer.innerHTML = inputHtml;
+    }
+
+    // 处理占位符表单提交
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.placeholder-form').forEach(form => {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const placeholder = this.dataset.placeholder;
+                const type = this.querySelector('select[name="type"]').value;
+                const formData = new FormData(this);
+
+                // 如果是图片类型，需要特殊处理
+                if (type === 'image' && this.querySelector('input[type="file"]').files.length > 0) {
+                    formData.append('placeholder', placeholder);
+                    fetch('/enterprises/upload_placeholder_image/', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status === 'success') {
+                            // 更新图片预览
+                            const imgContainer = this.querySelector('.img-thumbnail');
+                            if (imgContainer) {
+                                imgContainer.src = data.url;
+                            } else {
+                                const img = document.createElement('img');
+                                img.src = data.url;
+                                img.className = 'img-thumbnail me-2';
+                                img.style.maxHeight = '50px';
+                                this.querySelector('.d-flex').prepend(img);
+                            }
+                            alert('图片上传成功！');
+                        } else {
+                            alert('上传失败：' + data.message);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('上传时发生错误，请重试');
+                    });
+                } else {
+                    // 处理其他类型的占位符
+                    fetch('/enterprises/save_placeholder/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                        },
+                        body: JSON.stringify({
+                            placeholder: placeholder,
+                            value: formData.get('value'),
+                            type: type
+                        })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status === 'success') {
+                            alert('保存成功！');
+                        } else {
+                            alert('保存失败：' + data.message);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('保存时发生错误，请重试');
+                    });
+                }
+            });
+        });
+    });
+
+    function confirmPrint(templateId) {
+        if (!confirm('确认已完成打印？这将记录一次打印记录。')) {
+            return;
+        }
+
+        fetch(`/enterprise_documents/templates/${templateId}/confirm_print/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+            },
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                showToast('打印记录已保存！', 'success');
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                showToast('保存失败：' + (data.message || '未知错误'), 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error confirming print:', error);
+            showToast('保存失败，请重试', 'error');
+        });
+    }
+
+    function previewPrint(templateId) {
+        const placeholderValues = {};
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '';
+
+        // 1. 获取企业基本信息字段的值 (input[readonly] under the specific template's placeholder section)
+        document.querySelectorAll(`#placeholders-${templateId} .row input[readonly]`).forEach(input => {
+            const row = input.closest('.row');
+            if (!row) return;
+            const labelElement = row.querySelector('label');
+            if (!labelElement) return;
+            
+            const key = labelElement.textContent.trim();
+            let value = input.value;
+            let type = row.dataset.type || 'text'; // Get type from row's data-type attribute
+
+            if (type === 'date' && value) {
+                try {
+                    const parts = value.split('-'); // Expects YYYY-MM-DD
+                    if (parts.length === 3) {
+                        value = `${parts[0]}年${parts[1]}月${parts[2]}日`;
+                    }
+                } catch (e) {
+                    console.warn(`Could not reformat date for readonly field ${key}: ${value}`, e);
+                }
+            }
+            placeholderValues[key] = { type: type, value: value };
+        });
+        
+        // 2. 获取自定义占位符的值 (elements within .placeholder-form under the specific template's section)
+        let allCustomPlaceholdersValid = true;
+        document.querySelectorAll(`#placeholders-${templateId} .placeholder-form`).forEach(form => {
+            const placeholderKey = form.dataset.placeholder;
+            const typeSelect = form.querySelector('select[name="type"]');
+            const valueInput = form.querySelector('[name="value"]'); // General value input
+            
+            if (!placeholderKey || !typeSelect || !valueInput) {
+                console.warn("Skipping malformed placeholder form:", form);
+                return;
+            }
+            const type = typeSelect.value;
+            let value = valueInput.value;
+
+            if (type === 'image') {
+                const imgPreview = form.querySelector('img.img-thumbnail');
+                if (imgPreview && imgPreview.src) {
+                    value = imgPreview.src; // Use existing image if present
+                } else if (valueInput.files && valueInput.files.length > 0) {
+                    // This case is tricky for direct preview without upload.
+                    // The `savePlaceholderData` handles uploads.
+                    // For `previewPrint`, if a new file is selected but not saved, we can't directly use it.
+                    showToast(`图片 "${placeholderKey}" 已选择但尚未保存。请先点击各占位符旁的"保存"按钮，或使用上方的"填写/更新文档信息"统一保存后再打印。`, 'warning');
+                    allCustomPlaceholdersValid = false;
+                    return; // Stop processing this placeholder
+                } else {
+                    value = ''; // No image preview and no new file
+                }
+            } else if (type === 'date' && value) {
+                try {
+                    const parts = value.split('-'); // Expects YYYY-MM-DD
+                    if (parts.length === 3) {
+                        value = `${parts[0]}年${parts[1]}月${parts[2]}日`;
+                    }
+                } catch (e) {
+                    console.warn(`Could not reformat date for custom field ${placeholderKey}: ${value}`, e);
+                }
+            }
+            placeholderValues[placeholderKey] = { type: type, value: value };
+        });
+
+        if (!allCustomPlaceholdersValid) {
+            return; // Stop if any placeholder was invalid (e.g., unsaved image)
+        }
+
+        const dataStr = encodeURIComponent(JSON.stringify(placeholderValues));
+        const printUrl = `/enterprise_documents/templates/${templateId}/print/?data=${dataStr}`;
+        window.open(printUrl, '_blank');
+    }
+
+</script>
+{% endblock %}

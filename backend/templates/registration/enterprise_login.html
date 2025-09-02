@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}企业登录 - 文档管理系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .login-container {
+        max-width: 400px;
+        margin: 100px auto;
+        padding: 20px;
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+    .login-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+    .login-header h2 {
+        color: #333;
+        margin-bottom: 10px;
+    }
+    .login-header p {
+        color: #666;
+    }
+    .form-control {
+        margin-bottom: 15px;
+    }
+    .login-options {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    .btn-login {
+        width: 100%;
+        padding: 10px;
+        margin-bottom: 20px;
+    }
+    .alert {
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <div class="login-header">
+        <h2>企业登录</h2>
+        <p>欢迎使用文档管理系统</p>
+    </div>
+
+    {% if form.errors %}
+    <div class="alert alert-danger">
+        用户名或密码错误，请重试。
+    </div>
+    {% endif %}
+
+    {% if next %}
+        {% if user.is_authenticated %}
+        <div class="alert alert-warning">
+            您的账户没有访问此页面的权限。请使用具有权限的账户登录。
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            请登录以查看此页面。
+        </div>
+        {% endif %}
+    {% endif %}
+
+    <form method="post" action="{% url 'enterprises:login' %}">
+        {% csrf_token %}
+        <div class="form-group">
+            <input type="text" name="username" class="form-control" placeholder="用户名" required autofocus>
+        </div>
+        <div class="form-group">
+            <input type="password" name="password" class="form-control" placeholder="密码" required>
+        </div>
+        
+        <div class="login-options">
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" id="remember" name="remember">
+                <label class="form-check-label" for="remember">记住我</label>
+            </div>
+            <a href="{% url 'enterprises:password_reset' %}" class="text-decoration-none">忘记密码？</a>
+        </div>
+
+        <button class="btn btn-primary btn-login" type="submit">登录</button>
+        
+        <div class="text-center text-muted">
+            <small>如需开通企业账号，请联系系统管理员</small>
+        </div>
+        
+        <input type="hidden" name="next" value="{{ next }}">
+    </form>
+</div>
+{% endblock %} 

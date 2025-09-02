@@ -1,0 +1,31 @@
+{% load i18n %}
+<form id="placeholderFillForm" method="post" action="{% url 'enterprise_documents:fill_placeholders' template.id %}">
+    {% csrf_token %}
+    <input type="hidden" name="template_id" value="{{ template.id }}">
+
+    {% if form_fields %}
+        {% for field in form_fields %}
+        <div class="mb-3">
+            <label for="id_{{ field.key }}" class="form-label">{{ field.name }}</label>
+            {% if field.type == 'text' or field.type == 'number' or field.type == 'date' or field.type == 'email' or field.type == 'phone' %}
+                {# Basic input types - consider using specific types like 'date', 'number' #}
+                <input type="text" class="form-control" id="id_{{ field.key }}" name="{{ field.key }}" value="{{ field.value }}">
+            {% elif field.type == 'textarea' %} {# Assuming you might have a textarea type #}
+                 <textarea class="form-control" id="id_{{ field.key }}" name="{{ field.key }}" rows="3">{{ field.value }}</textarea>
+            {% elif field.type == 'image' %} {# Handle image if needed - might require different approach #}
+                <input type="text" class="form-control" id="id_{{ field.key }}" name="{{ field.key }}" value="{{ field.value }}" placeholder="{% trans '图片URL或标识符' %}">
+                 <small class="form-text text-muted">{% trans '当前不支持直接上传图片，请输入图片标识或路径。' %}</small>
+            {% else %} {# Default to text input #}
+                <input type="text" class="form-control" id="id_{{ field.key }}" name="{{ field.key }}" value="{{ field.value }}">
+            {% endif %}
+
+            {% if field.description %}
+            <small class="form-text text-muted">{{ field.description }}</small>
+            {% endif %}
+             {# Add error display logic if needed based on POST response #}
+        </div>
+        {% endfor %}
+    {% else %}
+        <p class="text-muted">{% trans '此模板没有需要填写的占位符。' %}</p>
+    {% endif %}
+</form>

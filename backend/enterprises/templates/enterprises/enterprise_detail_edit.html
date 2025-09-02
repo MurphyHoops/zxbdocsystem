@@ -1,0 +1,346 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}企业详细信息 - {{ enterprise.name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+<style>
+    .enterprise-info {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    .form-section {
+        margin-bottom: 2rem;
+        padding: 20px;
+        background: #f8f9fa;
+        border-radius: 8px;
+    }
+    .section-title {
+        border-bottom: 2px solid #dee2e6;
+        padding-bottom: 0.5rem;
+        margin-bottom: 1.5rem;
+        color: #2c3e50;
+    }
+    .business-license-preview, .safety-cert-preview {
+        max-width: 300px;
+        margin-top: 10px;
+        border: 1px solid #dee2e6;
+        border-radius: 4px;
+        padding: 5px;
+    }
+    .form-label {
+        font-weight: 500;
+        color: #495057;
+    }
+    .invalid-feedback {
+        color: #dc3545;
+        font-size: 0.875em;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>{{ enterprise.name }} - 详细信息</h2>
+                <a href="{% url 'enterprises:dashboard' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> 返回仪表盘
+                </a>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" class="enterprise-info">
+                {% csrf_token %}
+                
+                <!-- 基本信息部分 -->
+                <div class="form-section">
+                    <h4 class="section-title">基本信息</h4>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.name.id_for_label }}" class="form-label">企业名称</label>
+                            {{ form.name }}
+                            {% if form.name.errors %}
+                            <div class="invalid-feedback d-block">{{ form.name.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.address.id_for_label }}" class="form-label">企业地址</label>
+                            {{ form.address }}
+                            {% if form.address.errors %}
+                            <div class="invalid-feedback d-block">{{ form.address.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.contact.id_for_label }}" class="form-label">联系人</label>
+                            {{ form.contact }}
+                            {% if form.contact.errors %}
+                            <div class="invalid-feedback d-block">{{ form.contact.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.phone.id_for_label }}" class="form-label">联系电话</label>
+                            {{ form.phone }}
+                            {% if form.phone.errors %}
+                            <div class="invalid-feedback d-block">{{ form.phone.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 法人信息部分 -->
+                <div class="form-section">
+                    <h4 class="section-title">法人信息</h4>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.legal_representative.id_for_label }}" class="form-label">法人代表</label>
+                            {{ form.legal_representative }}
+                            {% if form.legal_representative.errors %}
+                            <div class="invalid-feedback d-block">{{ form.legal_representative.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.legal_representative_phone.id_for_label }}" class="form-label">法人联系电话</label>
+                            {{ form.legal_representative_phone }}
+                            {% if form.legal_representative_phone.errors %}
+                            <div class="invalid-feedback d-block">{{ form.legal_representative_phone.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <label for="{{ form.business_license.id_for_label }}" class="form-label">营业执照</label>
+                            {{ form.business_license }}
+                            {% if form.business_license.errors %}
+                            <div class="invalid-feedback d-block">{{ form.business_license.errors.0 }}</div>
+                            {% endif %}
+                            {% if enterprise.business_license %}
+                            <div class="mt-2">
+                                <p class="text-muted">当前营业执照：</p>
+                                <img src="{{ enterprise.business_license.url }}" alt="营业执照" class="business-license-preview img-fluid">
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 管理层信息部分 -->
+                <div class="form-section">
+                    <h4 class="section-title">管理层信息</h4>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.general_manager.id_for_label }}" class="form-label">总经理</label>
+                            {{ form.general_manager }}
+                            {% if form.general_manager.errors %}
+                            <div class="invalid-feedback d-block">{{ form.general_manager.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.general_manager_phone.id_for_label }}" class="form-label">总经理电话</label>
+                            {{ form.general_manager_phone }}
+                            {% if form.general_manager_phone.errors %}
+                            <div class="invalid-feedback d-block">{{ form.general_manager_phone.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.deputy_manager.id_for_label }}" class="form-label">副总经理</label>
+                            {{ form.deputy_manager }}
+                            {% if form.deputy_manager.errors %}
+                            <div class="invalid-feedback d-block">{{ form.deputy_manager.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.deputy_manager_phone.id_for_label }}" class="form-label">副总经理电话</label>
+                            {{ form.deputy_manager_phone }}
+                            {% if form.deputy_manager_phone.errors %}
+                            <div class="invalid-feedback d-block">{{ form.deputy_manager_phone.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 部门主管信息部分 -->
+                <div class="form-section">
+                    <h4 class="section-title">部门主管信息</h4>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.safety_director.id_for_label }}" class="form-label">安全科长</label>
+                            {{ form.safety_director }}
+                            {% if form.safety_director.errors %}
+                            <div class="invalid-feedback d-block">{{ form.safety_director.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.safety_director_phone.id_for_label }}" class="form-label">安全科长电话</label>
+                            {{ form.safety_director_phone }}
+                            {% if form.safety_director_phone.errors %}
+                            <div class="invalid-feedback d-block">{{ form.safety_director_phone.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.vehicle_director.id_for_label }}" class="form-label">车管科长</label>
+                            {{ form.vehicle_director }}
+                            {% if form.vehicle_director.errors %}
+                            <div class="invalid-feedback d-block">{{ form.vehicle_director.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.vehicle_director_phone.id_for_label }}" class="form-label">车管科长电话</label>
+                            {{ form.vehicle_director_phone }}
+                            {% if form.vehicle_director_phone.errors %}
+                            <div class="invalid-feedback d-block">{{ form.vehicle_director_phone.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.health_director.id_for_label }}" class="form-label">职业健康环保科长</label>
+                            {{ form.health_director }}
+                            {% if form.health_director.errors %}
+                            <div class="invalid-feedback d-block">{{ form.health_director.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.health_director_phone.id_for_label }}" class="form-label">职业健康环保科长电话</label>
+                            {{ form.health_director_phone }}
+                            {% if form.health_director_phone.errors %}
+                            <div class="invalid-feedback d-block">{{ form.health_director_phone.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.admin_director.id_for_label }}" class="form-label">行政办主任</label>
+                            {{ form.admin_director }}
+                            {% if form.admin_director.errors %}
+                            <div class="invalid-feedback d-block">{{ form.admin_director.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.admin_director_phone.id_for_label }}" class="form-label">行政办主任电话</label>
+                            {{ form.admin_director_phone }}
+                            {% if form.admin_director_phone.errors %}
+                            <div class="invalid-feedback d-block">{{ form.admin_director_phone.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.finance_director.id_for_label }}" class="form-label">财务科长</label>
+                            {{ form.finance_director }}
+                            {% if form.finance_director.errors %}
+                            <div class="invalid-feedback d-block">{{ form.finance_director.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.finance_director_phone.id_for_label }}" class="form-label">财务科长电话</label>
+                            {{ form.finance_director_phone }}
+                            {% if form.finance_director_phone.errors %}
+                            <div class="invalid-feedback d-block">{{ form.finance_director_phone.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 安全员信息部分 -->
+                <div class="form-section">
+                    <h4 class="section-title">安全员信息</h4>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.safety_officer.id_for_label }}" class="form-label">安全员</label>
+                            {{ form.safety_officer }}
+                            {% if form.safety_officer.errors %}
+                            <div class="invalid-feedback d-block">{{ form.safety_officer.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.safety_officer_phone.id_for_label }}" class="form-label">安全员电话</label>
+                            {{ form.safety_officer_phone }}
+                            {% if form.safety_officer_phone.errors %}
+                            <div class="invalid-feedback d-block">{{ form.safety_officer_phone.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <label for="{{ form.safety_officer_cert.id_for_label }}" class="form-label">安全员证书</label>
+                            {{ form.safety_officer_cert }}
+                            {% if form.safety_officer_cert.errors %}
+                            <div class="invalid-feedback d-block">{{ form.safety_officer_cert.errors.0 }}</div>
+                            {% endif %}
+                            {% if enterprise.safety_officer_cert %}
+                            <div class="mt-2">
+                                <p class="text-muted">当前安全员证书：</p>
+                                <img src="{{ enterprise.safety_officer_cert.url }}" alt="安全员证书" class="safety-cert-preview img-fluid">
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-end mt-4">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-save"></i> 保存所有更改
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+<script>
+    // 配置toastr选项
+    toastr.options = {
+        "closeButton": true,
+        "progressBar": true,
+        "positionClass": "toast-top-right",
+        "timeOut": "3000"
+    };
+
+    // 图片预览功能
+    function previewImage(input, previewClass) {
+        if (input.files && input.files[0]) {
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                $('.' + previewClass).attr('src', e.target.result);
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    $(document).ready(function() {
+        // 营业执照预览
+        $('#{{ form.business_license.id_for_label }}').change(function() {
+            previewImage(this, 'business-license-preview');
+        });
+
+        // 安全员证书预览
+        $('#{{ form.safety_officer_cert.id_for_label }}').change(function() {
+            previewImage(this, 'safety-cert-preview');
+        });
+
+        {% if messages %}
+            {% for message in messages %}
+                {% if message.tags == 'success' %}
+                    toastr.success('{{ message }}');
+                {% elif message.tags == 'error' %}
+                    toastr.error('{{ message }}');
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+    });
+</script>
+{% endblock %} 

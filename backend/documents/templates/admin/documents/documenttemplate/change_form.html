@@ -1,0 +1,231 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+{% load document_tags %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+    .field-industry,
+    .field-departments,
+    .field-managers,
+    .field-file {
+        margin-bottom: 20px;
+    }
+    
+    .placeholder-section {
+        margin: 20px 0;
+        padding: 15px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+    }
+    
+    .placeholder-category {
+        margin-bottom: 15px;
+    }
+    
+    .placeholder-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 10px;
+    }
+    
+    .placeholder-item {
+        padding: 8px;
+        border: 1px solid #eee;
+        border-radius: 4px;
+        background-color: #f9f9f9;
+    }
+    
+    .placeholder-item label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+    }
+    
+    .placeholder-item .placeholder-info {
+        font-size: 0.9em;
+        color: #666;
+        margin-top: 4px;
+    }
+    
+    .validation-message {
+        margin-top: 10px;
+        padding: 10px;
+        border-radius: 4px;
+    }
+    
+    .validation-error {
+        background-color: #fee;
+        color: #c00;
+        border: 1px solid #fcc;
+    }
+    
+    .validation-success {
+        background-color: #efe;
+        color: #080;
+        border: 1px solid #cfc;
+    }
+</style>
+{% endblock %}
+
+{% block field_sets %}
+<div class="form-row field-name">
+    {{ form.name.label_tag }}
+    {{ form.name }}
+    {% if form.name.errors %}
+        <div class="errors">{{ form.name.errors }}</div>
+    {% endif %}
+</div>
+
+<div class="form-row field-industry">
+    {{ form.industry.label_tag }}
+    {{ form.industry }}
+    {% if form.industry.errors %}
+        <div class="errors">{{ form.industry.errors }}</div>
+    {% endif %}
+</div>
+
+<div class="form-row field-departments">
+    {{ form.departments.label_tag }}
+    {{ form.departments }}
+    {% if form.departments.errors %}
+        <div class="errors">{{ form.departments.errors }}</div>
+    {% endif %}
+</div>
+
+<div class="form-row field-managers">
+    {{ form.managers.label_tag }}
+    {{ form.managers }}
+    {% if form.managers.errors %}
+        <div class="errors">{{ form.managers.errors }}</div>
+    {% endif %}
+</div>
+
+<div class="form-row field-file">
+    {{ form.file.label_tag }}
+    {{ form.file }}
+    {% if form.file.errors %}
+        <div class="errors">{{ form.file.errors }}</div>
+    {% endif %}
+    <p class="help">请上传Word文档（.docx格式）</p>
+</div>
+
+<div class="placeholder-section">
+    <h2>选择文档中使用的占位符</h2>
+    <p class="help">请选择文档中使用的所有占位符，系统会验证文档中的占位符是否与选择的一致。</p>
+    
+    {% for category_name, category in placeholder_data.items %}
+    <div class="placeholder-category">
+        <h3>{{ category_name }}</h3>
+        {% if category.description %}
+        <p class="help">{{ category.description }}</p>
+        {% endif %}
+        <div class="placeholder-list">
+            {% for placeholder in category.placeholders %}
+            <div class="placeholder-item">
+                <label>
+                    <input type="checkbox" 
+                           class="placeholder-checkbox" 
+                           value="{{ placeholder.key }}"
+                           data-type="{{ placeholder.type }}"
+                           {% with original_keys=original.placeholder_keys|default:'' %}
+                           {% if placeholder.key in original_keys %}checked{% endif %}
+                           {% endwith %}>
+                    {{ placeholder.name }}
+                </label>
+                <div class="placeholder-info">
+                    <small>键名: {{ placeholder.key }}</small>
+                    {% if placeholder.description %}
+                    <br>
+                    <small>{{ placeholder.description }}</small>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+    
+    <div id="validation-result" style="display: none;"></div>
+</div>
+
+<div class="form-row field-is_active">
+    {{ form.is_active.label_tag }}
+    {{ form.is_active }}
+    {% if form.is_active.errors %}
+        <div class="errors">{{ form.is_active.errors }}</div>
+    {% endif %}
+</div>
+
+{{ form.placeholder_keys }}
+{% endblock %}
+
+{% block admin_change_form_document_ready %}
+{{ block.super }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const placeholderKeysInput = document.querySelector('#id_placeholder_keys');
+    const placeholderCheckboxes = document.querySelectorAll('.placeholder-checkbox');
+    const fileInput = document.querySelector('#id_file');
+    const validationResult = document.querySelector('#validation-result');
+    
+    // 更新隐藏字段的值
+    function updatePlaceholderKeys() {
+        const selectedKeys = Array.from(placeholderCheckboxes)
+            .filter(cb => cb.checked)
+            .map(cb => cb.value);
+        placeholderKeysInput.value = selectedKeys.join(',');
+    }
+    
+    // 验证文档中的占位符
+    async function validatePlaceholders() {
+        if (!fileInput.files[0]) return;
+        
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        formData.append('placeholder_keys', placeholderKeysInput.value);
+        
+        try {
+            const response = await fetch('{% url "documents:validate_placeholders" %}', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                }
+            });
+            
+            const data = await response.json();
+            validationResult.style.display = 'block';
+            
+            if (data.status === 'success') {
+                validationResult.className = 'validation-message validation-success';
+                validationResult.textContent = '占位符验证通过！';
+            } else {
+                validationResult.className = 'validation-message validation-error';
+                validationResult.textContent = data.message;
+            }
+        } catch (error) {
+            validationResult.className = 'validation-message validation-error';
+            validationResult.textContent = '验证过程中发生错误，请重试。';
+        }
+    }
+    
+    // 为每个复选框添加事件监听器
+    placeholderCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', () => {
+            updatePlaceholderKeys();
+            if (fileInput.files[0]) {
+                validatePlaceholders();
+            }
+        });
+    });
+    
+    // 当文件选择改变时进行验证
+    fileInput.addEventListener('change', validatePlaceholders);
+    
+    // 初始化隐藏字段的值
+    updatePlaceholderKeys();
+});
+</script>
+{% endblock %} 

@@ -1,0 +1,50 @@
+{% load static %}
+
+<div class="category-item">
+    <div class="category-header">
+        <div class="category-info">
+            <div class="category-name">
+                {{ category.name }}
+                {% if category.document_relations.count > 0 %}
+                <span class="badge bg-info">{{ category.document_relations.count }} 个文档</span>
+                {% endif %}
+            </div>
+            <div class="category-meta">
+                <span title="排序值"><i class="fas fa-sort"></i> {{ category.order }}</span>
+                <span class="mx-2">|</span>
+                <span title="创建时间"><i class="far fa-clock"></i> {{ category.created_at|date:"Y-m-d H:i" }}</span>
+                {% if category.description %}
+                <span class="mx-2">|</span>
+                <span title="描述"><i class="far fa-file-alt"></i> {{ category.description|truncatechars:50 }}</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="category-actions">
+            <a href="{% url 'documents:category_edit' category.id %}" class="btn btn-sm btn-outline-primary">
+                <i class="fas fa-edit"></i> 编辑
+            </a>
+            <button type="button" class="btn btn-sm btn-outline-danger" 
+                    data-bs-toggle="modal" 
+                    data-bs-target="#deleteModal"
+                    data-category-id="{{ category.id }}"
+                    {% if category.children.exists or category.document_relations.exists %}disabled{% endif %}>
+                <i class="fas fa-trash"></i> 删除
+            </button>
+        </div>
+    </div>
+    {% if category.description %}
+    <div class="category-description">
+        {{ category.description }}
+    </div>
+    {% endif %}
+</div>
+
+{% if category.children.exists %}
+<ul>
+    {% for child in category.children.all %}
+    <li>
+        {% include "documents/includes/category_tree_item.html" with category=child %}
+    </li>
+    {% endfor %}
+</ul>
+{% endif %} 

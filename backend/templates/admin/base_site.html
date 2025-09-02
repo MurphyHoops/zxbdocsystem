@@ -1,0 +1,437 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block extrastyle %}
+<link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.0.0/css/all.min.css" rel="stylesheet">
+<style>
+    :root {
+        --primary-color: #1a1a1a;
+        --primary-hover: #2c2c2c;
+        --primary-light: #f8f8f8;
+        --gray-100: #f3f4f6;
+        --gray-200: #e5e7eb;
+        --gray-300: #d1d5db;
+        --gray-400: #9ca3af;
+        --gray-500: #6b7280;
+        --gray-600: #4b5563;
+        --gray-700: #374151;
+        --gray-800: #1f2937;
+    }
+
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: var(--gray-100);
+        color: var(--gray-800);
+        line-height: 1.5;
+    }
+
+    /* 顶部导航 */
+    #header {
+        background: var(--primary-color);
+        color: white;
+        padding: 0;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 1000;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .header-content {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 24px;
+        height: 56px;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    #branding h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+    }
+
+    #branding h1 a {
+        color: white;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+    }
+
+    #user-tools {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    #user-tools a {
+        color: rgba(255,255,255,0.9);
+        text-decoration: none;
+        font-size: 14px;
+        padding: 6px 12px;
+        border-radius: 4px;
+        transition: all 0.2s;
+    }
+
+    #user-tools a:hover {
+        background: rgba(255,255,255,0.1);
+    }
+
+    /* 主容器 */
+    #container {
+        display: flex;
+        padding-top: 56px;
+        max-width: 1400px;
+        margin: 0 auto;
+        min-height: calc(100vh - 56px);
+    }
+
+    /* 侧边栏 */
+    #sidebar {
+        width: 240px;
+        background: white;
+        border-right: 1px solid var(--gray-200);
+        position: fixed;
+        top: 56px;
+        bottom: 0;
+        overflow-y: auto;
+    }
+
+    .app-list {
+        padding: 16px 0;
+    }
+
+    .app-section {
+        margin-bottom: 8px;
+    }
+
+    .app-section-title {
+        padding: 12px 20px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--gray-500);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .app-item {
+        padding: 10px 20px;
+        display: flex;
+        align-items: center;
+        color: var(--gray-700);
+        text-decoration: none;
+        font-size: 14px;
+        transition: all 0.2s;
+    }
+
+    .app-item:hover {
+        background: var(--primary-light);
+        color: var(--primary-color);
+    }
+
+    .app-item.active {
+        background: var(--primary-light);
+        color: var(--primary-color);
+        font-weight: 500;
+    }
+
+    .app-item i {
+        width: 20px;
+        margin-right: 12px;
+        font-size: 16px;
+        color: var(--gray-400);
+    }
+
+    /* 主内容区域 */
+    #main {
+        flex: 1;
+        margin-left: 240px;
+        padding: 24px;
+        background: white;
+    }
+
+    /* 隐藏不必要的元素 */
+    #content-related,
+    #footer {
+        display: none !important;
+    }
+
+    /* 列表页面布局 */
+    .change-list {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    /* 工具栏样式 */
+    #toolbar {
+        background: none;
+        border: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    /* 搜索框样式 */
+    #changelist-search {
+        margin: 0;
+        padding: 0;
+    }
+
+    #changelist-search input[type="text"] {
+        padding: 8px 12px;
+        border: 1px solid var(--gray-200);
+        border-radius: 4px;
+        width: 300px;
+        font-size: 14px;
+    }
+
+    #changelist-search input[type="submit"] {
+        padding: 8px 16px;
+        background: var(--primary-color);
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        margin-left: 8px;
+    }
+
+    /* 过滤器样式 */
+    #changelist {
+        display: flex;
+        gap: 20px;
+    }
+
+    .results {
+        flex: 1;
+    }
+
+    #changelist-filter {
+        width: 240px;
+        flex-shrink: 0;
+        background: var(--gray-100);
+        border: 1px solid var(--gray-200);
+        border-radius: 6px;
+        padding: 15px;
+    }
+
+    #changelist-filter h2 {
+        font-size: 16px;
+        font-weight: 600;
+        margin: 0 0 15px 0;
+        padding: 0;
+        color: var(--gray-700);
+    }
+
+    #changelist-filter h3 {
+        font-size: 14px;
+        font-weight: 500;
+        margin: 15px 0 8px 0;
+        padding: 0;
+        color: var(--gray-700);
+    }
+
+    #changelist-filter ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    #changelist-filter li {
+        margin: 0;
+        padding: 4px 0;
+    }
+
+    #changelist-filter li.selected {
+        font-weight: 500;
+    }
+
+    #changelist-filter li a {
+        color: var(--gray-700);
+        text-decoration: none;
+        font-size: 13px;
+    }
+
+    #changelist-filter li a:hover {
+        color: var(--primary-color);
+    }
+
+    /* 表格样式 */
+    #result_list {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    #result_list thead th {
+        background: var(--gray-100);
+        padding: 12px 20px;
+        font-size: 13px;
+        font-weight: 600;
+        text-align: left;
+        border-bottom: 1px solid var(--gray-200);
+    }
+
+    #result_list tbody td {
+        padding: 12px 20px;
+        font-size: 14px;
+        border-bottom: 1px solid var(--gray-200);
+    }
+
+    #result_list tbody tr:hover {
+        background: var(--gray-100);
+    }
+
+    /* 操作按钮样式 */
+    .object-tools {
+        float: right;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .object-tools li {
+        display: inline-block;
+        margin-left: 8px;
+    }
+
+    .addlink {
+        display: inline-flex;
+        align-items: center;
+        padding: 8px 16px;
+        background: var(--primary-color);
+        color: white;
+        border-radius: 4px;
+        text-decoration: none;
+        font-size: 14px;
+    }
+
+    .addlink:hover {
+        background: var(--primary-hover);
+    }
+
+    /* 分页样式 */
+    .paginator {
+        margin: 20px 0 0 0;
+        padding: 15px;
+        background: var(--gray-100);
+        border: 1px solid var(--gray-200);
+        border-radius: 6px;
+        font-size: 13px;
+    }
+
+    /* 响应式设计 */
+    @media (max-width: 768px) {
+        #sidebar {
+            display: none;
+        }
+
+        #main {
+            margin-left: 0;
+        }
+
+        .header-content {
+            padding: 0 16px;
+        }
+
+        #changelist {
+            flex-direction: column;
+        }
+
+        #changelist-filter {
+            width: 100%;
+        }
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 移除不必要的元素
+    const elementsToRemove = [
+        '#content-related',
+        '#footer',
+        '.app-list:not(#sidebar .app-list)', // 移除不在侧边栏中的应用列表
+        '.app-section:not(#sidebar .app-section)', // 移除不在侧边栏中的应用分区
+        '.app-section-title:not(#sidebar .app-section-title)', // 移除不在侧边栏中的应用标题
+        '.app-item:not(#sidebar .app-item)' // 移除不在侧边栏中的应用项
+    ];
+
+    elementsToRemove.forEach(selector => {
+        const elements = document.querySelectorAll(selector);
+        elements.forEach(element => element.remove());
+    });
+
+    // 处理过滤器区域
+    const filterSection = document.querySelector('#changelist-filter');
+    if (filterSection) {
+        // 移除所有应用导航相关的内容
+        const appNavs = filterSection.querySelectorAll('div[class*="app-"], .sidebar-title, .sidebar-module-content');
+        appNavs.forEach(nav => nav.remove());
+    }
+});
+</script>
+{% endblock %}
+
+{% block branding %}
+<div class="header-content">
+    <div id="branding">
+        <h1>
+            <a href="{% url 'admin:index' %}">
+                <i class="fas fa-file-alt" style="margin-right: 8px;"></i>
+                文档管理系统
+            </a>
+        </h1>
+    </div>
+    <div id="user-tools">
+        {% if user.is_authenticated %}
+            <a href="{% url 'admin:password_change' %}">
+                <i class="fas fa-key"></i>
+                修改密码
+            </a>
+            {% if user.has_usable_password %}
+                <a href="{% url 'admin:logout' %}">
+                    <i class="fas fa-sign-out-alt"></i>
+                    退出
+                </a>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}
+
+{% block content %}
+<div id="container">
+    <div id="sidebar">
+        {% block sidebar %}
+        <div class="app-list">
+            {% regroup available_apps by app_label as app_groups %}
+            {% for group in app_groups %}
+            <div class="app-section">
+                <div class="app-section-title">{{ group.grouper|title }}</div>
+                {% for model in group.list %}
+                <a href="{{ model.admin_url }}" class="app-item{% if model.active %} active{% endif %}">
+                    <i class="fas fa-{% if model.object_name == 'User' %}user{% elif model.object_name == 'Group' %}users{% elif 'Document' in model.object_name %}file-alt{% elif 'Enterprise' in model.object_name %}building{% else %}circle{% endif %}"></i>
+                    {{ model.name }}
+                </a>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endblock %}
+    </div>
+    <div id="main">
+        {% block content_title %}{% if title %}<h1>{{ title }}</h1>{% endif %}{% endblock %}
+        {% block content_body %}
+        {{ block.super }}
+        {% endblock %}
+    </div>
+</div>
+{% endblock %} 

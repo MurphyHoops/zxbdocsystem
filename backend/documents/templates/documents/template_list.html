@@ -1,0 +1,613 @@
+{% extends "base.html" %}
+{% load static %}
+{% load document_tags %}
+
+{% block title %}文档模板{% endblock %}
+
+{% block styles %}
+<style>
+    :root {
+        --primary-color: #2B5CE7;
+        --primary-hover: #1C44C7;
+        --border-color: #E5E7EB;
+        --text-color: #1F2937;
+        --text-secondary: #6B7280;
+        --bg-gray: #F9FAFB;
+        --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+        --shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+    }
+
+    .page-container {
+        display: flex;
+        min-height: calc(100vh - 56px);
+        background: var(--bg-gray);
+    }
+
+    .sidebar {
+        width: 200px;
+        background: white;
+        box-shadow: var(--shadow);
+        border-right: 1px solid var(--border-color);
+        transition: all 0.2s ease;
+        z-index: 100;
+    }
+
+    .sidebar-collapsed {
+        width: 0;
+        overflow: hidden;
+    }
+
+    .toggle-sidebar {
+        position: fixed;
+        left: 200px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 20px;
+        height: 40px;
+        background: white;
+        border: 1px solid var(--border-color);
+        border-left: none;
+        border-radius: 0 4px 4px 0;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        z-index: 99;
+    }
+
+    .sidebar-collapsed + .toggle-sidebar {
+        left: 0;
+    }
+
+    .filter-section {
+        padding: 12px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .filter-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-color);
+        margin-bottom: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+    }
+
+    .filter-content {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .filter-item {
+        padding: 6px 8px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 13px;
+        color: var(--text-secondary);
+        transition: all 0.15s ease;
+    }
+
+    .filter-item:hover {
+        background: var(--bg-gray);
+        color: var(--text-color);
+    }
+
+    .filter-item.active {
+        background: #EEF2FF;
+        color: var(--primary-color);
+        font-weight: 500;
+    }
+
+    .main-content {
+        flex: 1;
+        padding: 16px;
+        transition: all 0.2s ease;
+    }
+
+    .content-header {
+        background: white;
+        padding: 12px 16px;
+        border-radius: 6px;
+        box-shadow: var(--shadow-sm);
+        margin-bottom: 16px;
+    }
+
+    .search-toolbar {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+    }
+
+    .search-box {
+        flex: 1;
+        max-width: 320px;
+        position: relative;
+    }
+
+    .search-input {
+        width: 100%;
+        padding: 7px 12px 7px 32px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        font-size: 13px;
+        transition: all 0.15s ease;
+        background: var(--bg-gray);
+    }
+
+    .search-input:focus {
+        background: white;
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(43,92,231,0.1);
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-secondary);
+        font-size: 13px;
+    }
+
+    .table-container {
+        background: white;
+        border-radius: 6px;
+        box-shadow: var(--shadow-sm);
+        overflow: hidden;
+    }
+
+    .table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .table th {
+        background: var(--bg-gray);
+        padding: 12px 16px;
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--text-color);
+        border-bottom: 1px solid var(--border-color);
+        text-align: left;
+        white-space: nowrap;
+    }
+
+    .table td {
+        padding: 12px 16px;
+        font-size: 13px;
+        border-bottom: 1px solid var(--border-color);
+        transition: all 0.15s ease;
+        color: var(--text-color);
+    }
+
+    .table tr:hover td {
+        background: #F5F7FF;
+    }
+
+    .tag-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .tag {
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 500;
+    }
+
+    .tag-industry {
+        background: #EEF2FF;
+        color: #4F46E5;
+    }
+
+    .tag-position {
+        background: #ECFDF5;
+        color: #059669;
+    }
+
+    .tag-department {
+        background: #FFF7ED;
+        color: #EA580C;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 6px;
+        opacity: 0.8;
+        transition: all 0.15s ease;
+    }
+
+    tr:hover .action-buttons {
+        opacity: 1;
+    }
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        transition: all 0.15s ease;
+        white-space: nowrap;
+    }
+
+    .btn-primary {
+        background: var(--primary-color);
+        color: white;
+        border: none;
+    }
+
+    .btn-primary:hover {
+        background: var(--primary-hover);
+    }
+
+    .btn-outline {
+        background: white;
+        border: 1px solid var(--border-color);
+        color: var(--text-color);
+    }
+
+    .btn-outline:hover {
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+        background: #F5F7FF;
+    }
+
+    .btn-danger {
+        color: #DC2626;
+        border-color: #FEE2E2;
+        background: #FEF2F2;
+    }
+
+    .btn-danger:hover {
+        background: #FEE2E2;
+        border-color: #FCA5A5;
+    }
+
+    .pagination-container {
+        margin-top: 16px;
+        padding: 12px 16px;
+        background: white;
+        border-radius: 6px;
+        box-shadow: var(--shadow-sm);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .pagination {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+    }
+
+    .page-item {
+        min-width: 32px;
+        height: 32px;
+        padding: 0 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        font-size: 13px;
+        color: var(--text-color);
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .page-item:hover {
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+        background: #F5F7FF;
+    }
+
+    .page-item.active {
+        background: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+    }
+
+    .page-size-select {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--text-secondary);
+    }
+
+    select.page-size {
+        padding: 4px 8px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        font-size: 13px;
+        background: white;
+    }
+
+    .checkbox-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .checkbox {
+        width: 16px;
+        height: 16px;
+        border: 2px solid var(--border-color);
+        border-radius: 4px;
+        position: relative;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .checkbox:hover {
+        border-color: var(--primary-color);
+    }
+
+    .checkbox.checked {
+        background: var(--primary-color);
+        border-color: var(--primary-color);
+    }
+
+    .checkbox.checked::after {
+        content: '';
+        position: absolute;
+        left: 4px;
+        top: 1px;
+        width: 4px;
+        height: 8px;
+        border: solid white;
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg);
+    }
+
+    .batch-actions {
+        display: none;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        background: white;
+        border-radius: 6px;
+        box-shadow: var(--shadow-sm);
+        margin-bottom: 16px;
+        border: 1px solid var(--border-color);
+    }
+
+    .batch-actions.visible {
+        display: flex;
+    }
+
+    .template-name {
+        font-weight: 500;
+        color: var(--text-color);
+    }
+
+    .use-count {
+        color: var(--text-secondary);
+        font-size: 13px;
+    }
+
+    .date {
+        color: var(--text-secondary);
+        font-size: 13px;
+    }
+
+    .category-list .list-group-item.active {
+        z-index: 2;
+        color: #fff;
+        background-color: #0d6efd;
+        border-color: #0d6efd;
+    }
+    .category-list .list-group-item {
+        cursor: pointer;
+    }
+    .category-list .list-group-item:hover {
+        background-color: #f8f9fa; /* Lighter background on hover */
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <!-- Category Sidebar -->
+        <div class="col-lg-3 mb-4">
+            <h5>分类</h5>
+            <div class="list-group category-list">
+                <a href="{% url 'documents:template_list' %}{% if selected_industry_value %}?industry={{ selected_industry_value }}{% endif %}" 
+                   class="list-group-item list-group-item-action {% if not selected_category_id %}active{% endif %}">
+                    所有模板
+                </a>
+                {% for category in categories %}
+                    {% if not category.parent %} {# Display only top-level categories #}
+                        <a href="{% url 'documents:template_list' %}?category={{ category.id }}{% if query %}&q={{ query }}{% endif %}{% if selected_industry_value %}&industry={{ selected_industry_value }}{% endif %}" 
+                           class="list-group-item list-group-item-action {% if selected_category_id == category.id %}active{% endif %}">
+                            {{ category.name }}
+                            {# You can add counts or child categories here if needed #}
+                        </a>
+                        {# Optional: Display child categories indented #}
+                        {% for child in category.children.all %}
+                            <a href="{% url 'documents:template_list' %}?category={{ child.id }}{% if query %}&q={{ query }}{% endif %}{% if selected_industry_value %}&industry={{ selected_industry_value }}{% endif %}" 
+                               class="list-group-item list-group-item-action ps-4 {% if selected_category_id == child.id %}active{% endif %}">
+                                - {{ child.name }}
+                            </a>
+                        {% endfor %}
+                    {% endif %}
+                {% empty %}
+                    <p class="list-group-item">未找到分类</p>
+                {% endfor %}
+        </div>
+
+            <!-- 行业分类区域 -->
+            <h5 class="mt-4">适用行业</h5>
+            <div class="list-group industry-list">
+                <a href="{% url 'documents:template_list' %}{% if selected_category_id %}?category={{ selected_category_id }}{% endif %}{% if query %}&q={{ query }}{% endif %}" 
+                   class="list-group-item list-group-item-action {% if not selected_industry_value %}active{% endif %}">
+                    所有行业
+                </a>
+                {% for industry in industry_choices %}
+                    <a href="{% url 'documents:template_list' %}?industry={{ industry.stored_value }}{% if selected_category_id %}&category={{ selected_category_id }}{% endif %}{% if query %}&q={{ query }}{% endif %}" 
+                       class="list-group-item list-group-item-action {% if selected_industry_value == industry.stored_value %}active{% endif %}">
+                        {{ industry.display_value }}
+                    </a>
+                {% empty %}
+                    <p class="list-group-item">未找到行业分类</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Template List -->
+        <div class="col-lg-9">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4>
+                    文档模板 
+                    {% if selected_category %}(分类: {{ selected_category.name }}){% endif %}
+                    {% if selected_industry %}(行业: {{ selected_industry.display_value }}){% endif %}
+                </h4>
+                <a href="{% url 'documents:template_create' %}" class="btn btn-primary">创建新模板</a>
+            </div>
+
+            <!-- Search Form -->
+            <form method="get" class="mb-4">
+                <div class="input-group">
+                    <input type="text" name="q" class="form-control" placeholder="按名称、描述或行业搜索模板..." value="{{ query }}">
+                    {% if selected_category_id %}
+                        <input type="hidden" name="category" value="{{ selected_category_id }}">
+                    {% endif %}
+                    {% if selected_industry_value %}
+                        <input type="hidden" name="industry" value="{{ selected_industry_value }}">
+                    {% endif %}
+                    <button class="btn btn-outline-secondary" type="submit">搜索</button>
+                </div>
+            </form>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endfor %}
+            {% endif %}
+
+            <!-- List View of Templates -->
+            <div class="table-responsive">
+                <table class="table table-hover">
+                <thead>
+                    <tr>
+                            <th>名称</th>
+                            <th>描述</th>
+                            <th>行业</th>
+                            <th>创建时间</th>
+                            <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for template in templates %}
+                            <tr>
+                                <td class="fw-bold">{{ template.name }}</td>
+                                <td>{{ template.description|truncatechars:80 }}</td>
+                                <td><span class="badge bg-info text-dark">{{ template.industry|default:"无" }}</span></td>
+                                <td>{{ template.created_at|date:"Y-m-d" }}</td>
+                                <td>
+                                    <a href="{% url 'documents:template_edit' template.pk %}" class="btn btn-sm btn-outline-primary me-1">编辑</a>
+                                    <a href="{% url 'documents:template_preview' template.pk %}" class="btn btn-sm btn-outline-secondary me-1">预览</a>
+                                    <form action="{% url 'documents:template_delete' template.pk %}" method="post" class="d-inline" onsubmit="return confirm('确定要删除此模板吗？');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                                    </form>
+                        </td>
+                    </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center">未找到符合条件的文档模板</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+            <!-- 分页控件 -->
+            <nav aria-label="分页导航" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1{% if query %}&q={{ query }}{% endif %}{% if selected_category_id %}&category={{ selected_category_id }}{% endif %}{% if selected_industry_value %}&industry={{ selected_industry_value }}{% endif %}" aria-label="首页">
+                                <span aria-hidden="true">&laquo;&laquo;</span>
+                                <span class="sr-only">首页</span>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_category_id %}&category={{ selected_category_id }}{% endif %}{% if selected_industry_value %}&industry={{ selected_industry_value }}{% endif %}" aria-label="上一页">
+                                <span aria-hidden="true">&laquo;</span>
+                                <span class="sr-only">上一页</span>
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link" aria-hidden="true">&laquo;&laquo;</span>
+                        </li>
+                        <li class="page-item disabled">
+                            <span class="page-link" aria-hidden="true">&laquo;</span>
+                        </li>
+                    {% endif %}
+                    
+                    {% for i in paginator.page_range %}
+                        {% if page_obj.number == i %}
+                            <li class="page-item active" aria-current="page">
+                                <span class="page-link">{{ i }}</span>
+                            </li>
+                        {% elif i > page_obj.number|add:'-3' and i < page_obj.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ i }}{% if query %}&q={{ query }}{% endif %}{% if selected_category_id %}&category={{ selected_category_id }}{% endif %}{% if selected_industry_value %}&industry={{ selected_industry_value }}{% endif %}">{{ i }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_category_id %}&category={{ selected_category_id }}{% endif %}{% if selected_industry_value %}&industry={{ selected_industry_value }}{% endif %}" aria-label="下一页">
+                                <span aria-hidden="true">&raquo;</span>
+                                <span class="sr-only">下一页</span>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ paginator.num_pages }}{% if query %}&q={{ query }}{% endif %}{% if selected_category_id %}&category={{ selected_category_id }}{% endif %}{% if selected_industry_value %}&industry={{ selected_industry_value }}{% endif %}" aria-label="末页">
+                                <span aria-hidden="true">&raquo;&raquo;</span>
+                                <span class="sr-only">末页</span>
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link" aria-hidden="true">&raquo;</span>
+                        </li>
+                        <li class="page-item disabled">
+                            <span class="page-link" aria-hidden="true">&raquo;&raquo;</span>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            
+            <div class="mt-3 text-center text-muted small">
+                <span>共 {{ paginator.count }} 个模板，当前第 {{ page_obj.number }}/{{ paginator.num_pages }} 页</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Optional: Add any specific JS needed for this page
+</script>
+{% endblock %} 

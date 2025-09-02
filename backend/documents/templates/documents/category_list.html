@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .category-tree {
+        margin-left: 0;
+        padding-left: 0;
+        list-style: none;
+    }
+    .category-tree ul {
+        margin-left: 1.5rem;
+        padding-left: 0;
+        list-style: none;
+    }
+    .category-item {
+        margin: 0.5rem 0;
+        padding: 0.75rem;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        background-color: #fff;
+    }
+    .category-item:hover {
+        background-color: #f8f9fa;
+    }
+    .category-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .category-info {
+        flex-grow: 1;
+    }
+    .category-actions {
+        flex-shrink: 0;
+    }
+    .category-name {
+        font-weight: bold;
+        margin-bottom: 0.25rem;
+    }
+    .category-meta {
+        font-size: 0.875rem;
+        color: #6c757d;
+    }
+    .category-description {
+        margin-top: 0.5rem;
+        color: #495057;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>{{ title }}</h2>
+        <a href="{% url 'documents:category_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> 新建分类
+        </a>
+    </div>
+
+    {% if messages %}
+    <div class="messages mb-4">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="category-tree">
+        {% for category in categories %}
+        {% include "documents/includes/category_tree_item.html" with category=category %}
+        {% empty %}
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i> 暂无分类，请点击右上角"新建分类"按钮创建。
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- 删除确认模态框 -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">确认删除</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>确定要删除这个分类吗？此操作不可恢复。</p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    注意：含有子分类或关联文档的分类无法删除。
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <form id="deleteForm" method="POST" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">确认删除</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 处理删除确认
+    const deleteModal = document.getElementById('deleteModal');
+    const deleteForm = document.getElementById('deleteForm');
+    
+    deleteModal.addEventListener('show.bs.modal', function(event) {
+        const button = event.relatedTarget;
+        const categoryId = button.getAttribute('data-category-id');
+        deleteForm.action = `/documents/categories/${categoryId}/delete/`;
+    });
+</script>
+{% endblock %} 
